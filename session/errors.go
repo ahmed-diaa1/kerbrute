@@ -5,6 +5,17 @@ import (
 	"strings"
 )
 
+// ClockSkewMessage is returned for KRB_AP_ERR_SKEW. Pre-authentication fails
+// before the password is checked, so a correct password looks like a failed
+// login until the clocks agree.
+const ClockSkewMessage = "Clock skew too great"
+
+// IsClockSkew reports whether a HandleKerbError message is the clock skew case,
+// which callers surface once instead of once per attempt.
+func IsClockSkew(message string) bool {
+	return strings.Contains(message, ClockSkewMessage)
+}
+
 func (k KerbruteSession) HandleKerbError(err error) (bool, string) {
 	eString := err.Error()
 
@@ -38,8 +49,8 @@ func (k KerbruteSession) HandleKerbError(err error) (bool, string) {
 	if strings.Contains(eString, " AS_REP is not valid or client password/keytab incorrect") {
 		return true, "Got AS-REP (no pre-auth) but couldn't decrypt - bad password"
 	}
-	if strings.Contains(eString, "KRB_AP_ERR_SKEW Clock skew too great") {
-		return true, "Clock skew too great"
+	if strings.Contains(eString, "KRB_AP_ERR_SKEW") || strings.Contains(eString, ClockSkewMessage) {
+		return true, ClockSkewMessage
 	}
 
 	return false, eString
@@ -53,7 +64,7 @@ func (k KerbruteSession) TestLoginError(err error) (bool, error) {
 		// user's password expired, but it's valid!
 		return true, fmt.Errorf("User's password has expired")
 	}
-	if strings.Contains(eString, "Clock skew too great") {
+	if strings.Contains(eString, ClockSkewMessage) {
 		// clock skew off, but that means password worked since PRE-AUTH was successful
 		return true, fmt.Errorf("Clock skew is too great")
 	}

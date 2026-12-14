@@ -208,3 +208,5 @@ Shoutout to [audibleblink](https://github.com/audibleblink) for the suggestion a
 kerbrute passwordspray -d corp.com users.txt -p '-Summer2026!'
 kerbrute passwordspray -d corp.com users.txt -- -Summer2026!
 ```
+
+**Clock skew is reported once, at error level.** When the KDC's clock is off by more than five minutes it rejects the request before it checks the password, so correct credentials come back as failures. That used to appear only with `-v`, as one debug line per attempt, which is easy to miss in a spray of a few thousand users. It is now one warning per run that names the cause and how to fix it.

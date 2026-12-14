@@ -5,7 +5,22 @@ import (
 	"fmt"
 	"sync"
 	"sync/atomic"
+
+	"github.com/ropnop/kerbrute/session"
 )
+
+// A KDC whose clock is off rejects every request with KRB_AP_ERR_SKEW before
+// it looks at the password, so correct credentials come back as failures. One
+// warning per run is enough; printing it for every attempt buries it.
+var clockSkewOnce sync.Once
+
+func warnClockSkew() {
+	clockSkewOnce.Do(func() {
+		logger.Log.Errorf("[!] CLOCK SKEW: the KDC and this host disagree by more than 5 minutes, so it rejects the request before checking the password.")
+		logger.Log.Errorf("[!] Every attempt will be reported as a failure until the clocks agree, including correct passwords.")
+		logger.Log.Errorf("[!] Sync this host to the domain controller (for example 'chronyc makestep' or 'ntpdate <dc>') and run again.")
+	})
+}
 
 func makeSprayWorker(ctx context.Context, usernames <-chan string, wg *sync.WaitGroup, password string, userAsPass bool) {
 	defer wg.Done()
@@ -87,6 +102,11 @@ func testLogin(ctx context.Context, username string, password string) {
 	} else {
 		// This is to determine if the error is "okay" or if we should abort everything
 		ok, errorString := kSession.HandleKerbError(err)
+		if session.IsClockSkew(errorString) {
+			warnClockSkew()
+			logger.Log.Debugf("[!] %v - %v", login, errorString)
+			return
+		}
 		if !ok {
 			logger.Log.Errorf("[!] %v - %v", login, errorString)
 			cancel()
@@ -111,6 +131,11 @@ func testUsername(ctx context.Context, username string) {
 	} else if err != nil {
 		// This is to determine if the error is "okay" or if we should abort everything
 		ok, errorString := kSession.HandleKerbError(err)
+		if session.IsClockSkew(errorString) {
+			warnClockSkew()
+			logger.Log.Debugf("[!] %v - %v", usernamefull, errorString)
+			return
+		}
 		if !ok {
 			logger.Log.Errorf("[!] %v - %v", usernamefull, errorString)
 			cancel()
