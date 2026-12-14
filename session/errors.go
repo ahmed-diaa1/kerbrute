@@ -10,6 +10,9 @@ import (
 // login until the clocks agree.
 const ClockSkewMessage = "Clock skew too great"
 
+// RevokedMessage is returned for KDC_ERR_CLIENT_REVOKED.
+const RevokedMessage = "ACCOUNT REVOKED - locked out, disabled or expired (Kerberos does not say which)"
+
 // IsClockSkew reports whether a HandleKerbError message is the clock skew case,
 // which callers surface once instead of once per attempt.
 func IsClockSkew(message string) bool {
@@ -41,10 +44,14 @@ func (k KerbruteSession) HandleKerbError(err error) (bool, string) {
 		return true, "Invalid password"
 	}
 	if strings.Contains(eString, "KDC_ERR_CLIENT_REVOKED") {
+		// Kerberos returns one code for locked out, disabled and expired
+		// accounts. Saying "locked out" for all three sends people looking for
+		// a lockout that is not there, and makes --safe abort on accounts that
+		// can never log in anyway.
 		if k.SafeMode {
-			return false, "USER LOCKED OUT and safe mode on! Aborting..."
+			return false, RevokedMessage + " and safe mode on! Aborting..."
 		}
-		return true, "USER LOCKED OUT"
+		return true, RevokedMessage
 	}
 	if strings.Contains(eString, " AS_REP is not valid or client password/keytab incorrect") {
 		return true, "Got AS-REP (no pre-auth) but couldn't decrypt - bad password"

@@ -2,8 +2,36 @@ package session
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
+
+const revokedErr = "KDC_Error: AS Exchange Error: kerberos error response from KDC: KRB Error: (18) KDC_ERR_CLIENT_REVOKED Client's credentials have been revoked"
+
+func TestRevokedAccountIsNotCalledLockedOut(t *testing.T) {
+	k := KerbruteSession{}
+	cont, msg := k.HandleKerbError(errors.New(revokedErr))
+	if !cont {
+		t.Error("a revoked account should not abort the run outside safe mode")
+	}
+	if !strings.Contains(msg, "disabled") || !strings.Contains(msg, "expired") {
+		t.Errorf("message %q should name disabled and expired accounts", msg)
+	}
+	if strings.Contains(msg, "LOCKED OUT") {
+		t.Errorf("message %q still reports a lockout as the only cause", msg)
+	}
+}
+
+func TestRevokedAccountAbortsInSafeMode(t *testing.T) {
+	k := KerbruteSession{SafeMode: true}
+	cont, msg := k.HandleKerbError(errors.New(revokedErr))
+	if cont {
+		t.Error("safe mode should abort")
+	}
+	if !strings.Contains(msg, "safe mode") {
+		t.Errorf("message %q should explain the abort", msg)
+	}
+}
 
 func TestClockSkewIsRecognised(t *testing.T) {
 	k := KerbruteSession{}
