@@ -42,6 +42,10 @@ type KerbruteSession struct {
 
 type KerbruteSessionOptions struct {
 	Domain string
+	// Realm is the Kerberos realm to request tickets for. When empty the domain
+	// is used exactly as it was typed. The case is preserved: AD matches realms
+	// case-insensitively, but MIT and Heimdal KDCs do not.
+	Realm string
 	DomainController string
 	Verbose bool
 	SafeMode bool
@@ -70,7 +74,10 @@ func NewKerbruteSession(options KerbruteSessionOptions) (k KerbruteSession, err 
 		}
 	}
 
-	realm := strings.ToUpper(options.Domain)
+	realm := options.Realm
+	if realm == "" {
+		realm = options.Domain
+	}
 	configstring := buildKrb5Template(realm, options.DomainController)
 	Config, err := kconfig.NewFromString(configstring)
 	if options.Downgrade {

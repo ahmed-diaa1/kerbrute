@@ -24,6 +24,7 @@ func Execute() {
 
 func init() {
 	rootCmd.PersistentFlags().StringVarP(&domain, "domain", "d", "", "The full domain to use (e.g. contoso.com)")
+	rootCmd.PersistentFlags().StringVar(&realm, "realm", "", "Kerberos realm to request tickets for. Defaults to the domain exactly as given, case preserved. Set this when your KDC's realm differs from the domain, e.g. on MIT or Heimdal KDCs")
 	rootCmd.PersistentFlags().StringVar(&domainController, "dc", "", "The location of the Domain Controller (KDC) to target. If blank, will lookup via DNS")
 	rootCmd.PersistentFlags().StringVarP(&logFileName, "output", "o", "", "File to write logs to. Optional.")
 	rootCmd.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "Log failures and errors")

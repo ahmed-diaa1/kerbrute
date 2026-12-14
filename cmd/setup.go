@@ -11,6 +11,7 @@ import (
 
 var (
 	domain           string
+	realm            string
 	domainController string
 	logFileName      string
 	verbose          bool
@@ -36,6 +37,7 @@ func setupSession(cmd *cobra.Command, args []string) {
 	logger = util.NewLogger(verbose, logFileName)
 	kOptions := session.KerbruteSessionOptions{
 		Domain:           domain,
+		Realm:            realm,
 		DomainController: domainController,
 		Verbose:          verbose,
 		SafeMode:         safe,

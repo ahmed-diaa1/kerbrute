@@ -1,7 +1,12 @@
 # Kerbrute
-[![CircleCI](https://circleci.com/gh/ropnop/kerbrute.svg?style=svg)](https://circleci.com/gh/ropnop/kerbrute)
 
 A tool to quickly bruteforce and enumerate valid Active Directory accounts through Kerberos Pre-Authentication
+
+**This is a fork of [ropnop/kerbrute](https://github.com/ropnop/kerbrute).** The tool and all of its original code are Ronni Flathers' work ([@ropnop](https://github.com/ropnop)). The fixes described below are the only difference from upstream v1.0.3.
+
+## What this fork changes
+
+**Realms keep their case.** Upstream uppercases the domain and uses it as the Kerberos realm. Active Directory ignores the case, but MIT and Heimdal KDCs do not, so `-d example.com` failed against them with `KDC_ERR_WRONG_REALM`. The realm is now exactly the domain you typed, and `--realm` sets it explicitly when the realm is not the domain.
 
 Grab the latest binaries from the [releases page](https://github.com/ropnop/kerbrute/releases/latest) to get started.
 
