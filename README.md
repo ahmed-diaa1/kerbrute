@@ -201,3 +201,10 @@ kerbrute_darwin_amd64      kerbrute_linux_amd64       kerbrute_windows_amd64.exe
 Huge shoutout to jcmturner for his pure Go implementation of KRB5: https://github.com/jcmturner/gokrb5 . An amazing project and very well documented. Couldn't have done any of this without that project. 
 
 Shoutout to [audibleblink](https://github.com/audibleblink) for the suggestion and implementation of the `delay` option!
+
+**A password that starts with a dash is accepted.** `kerbrute passwordspray -d corp.com users.txt -Summer2026!` stopped with `unknown shorthand flag`, because the password was read as a flag. Pass it with `-p/--password`, or after a `--` separator:
+
+```
+kerbrute passwordspray -d corp.com users.txt -p '-Summer2026!'
+kerbrute passwordspray -d corp.com users.txt -- -Summer2026!
+```
